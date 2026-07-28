@@ -10,10 +10,11 @@ MODEL = "google/gemma-4-26b-a4b-it:free"
 MAX_IMAGE_BYTES = 5 * 1024 * 1024
 ALLOWED_MIME_TYPES = {"image/jpeg", "image/png"}
 MAX_ATTEMPTS = 2
+MAX_INGREDIENTS = 5
 
 PROMPT = (
-    "이 이미지에 보이는 식재료를 모두 찾아서 JSON으로만 응답해. "
-    '형식은 정확히 {"ingredients": ["재료1", "재료2", ...]} 이어야 하고, '
+    f"이 이미지에 보이는 식재료 중 가장 대표적인(눈에 잘 띄고 양이 많은) {MAX_INGREDIENTS}개만 찾아서 JSON으로만 응답해. "
+    f'형식은 정확히 {{"ingredients": ["재료1", "재료2", ...]}} 이어야 하고, 최대 {MAX_INGREDIENTS}개를 넘지 않게 하고, '
     "다른 설명이나 마크다운 코드블록 없이 JSON 객체만 출력해."
 )
 
@@ -103,4 +104,6 @@ def _clean(ingredients):
         if name and name not in seen:
             seen.add(name)
             cleaned.append(name)
+        if len(cleaned) >= MAX_INGREDIENTS:
+            break
     return cleaned

@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<title>냉장고 레시피 추천</title>
+<title>우리집 냉장고 파먹기!!</title>
 <style>
   :root {
     /* 빙그레 바나나맛우유 팔레트 (연한 톤) */
@@ -45,6 +45,13 @@
     display: inline-block;
     border-bottom: 5px solid var(--lemon-500);
     padding-bottom: 8px;
+    margin-bottom: 4px;
+  }
+
+  #subtitle {
+    color: var(--sky-700);
+    font-size: 0.9rem;
+    margin-top: 0;
   }
 
   h2 {
@@ -166,7 +173,8 @@
 </head>
 <body>
 
-<h1>냉장고 레시피 추천</h1>
+<h1>우리집 냉장고 파먹기!!</h1>
+<p id="subtitle">(냉장고만의 재료로 한식, 중식, 양식 레시피를 추천해줍니다)</p>
 <div id="status"></div>
 <div id="loadingBar" class="loading-bar"><div class="loading-bar-fill"></div></div>
 
@@ -182,18 +190,18 @@
   <button class="btn-secondary" onclick="logout()">로그아웃</button>
 </div>
 
-<h2>1단계: 이미지에서 재료 인식</h2>
+<h2>1단계: 이미지에서 재료 인식(대표적인 재료 5가지)</h2>
 <input type="file" id="imageInput" accept="image/jpeg,image/png" onchange="previewImage()">
 <button onclick="recognize()">재료 인식</button>
 <div><img id="previewImg" style="display:none;"></div>
 <div id="ingredients"></div>
 <button class="btn-secondary" onclick="addIngredient()">재료 직접 추가</button>
 
-<h2>2단계: 레시피 추천</h2>
+<h2>2단계: 레시피 추천(한식&amp;중식&amp;양식)</h2>
 <button onclick="suggest()">이 재료로 레시피 추천받기</button>
 <div id="suggestions"></div>
 
-<h2>레시피 상세</h2>
+<h2>레시피 상세 페이지(이 레시피를 보고 한번 따라해보세요)</h2>
 <div id="detail"></div>
 <div id="saveBox" class="highlight" style="display:none;">
   <input type="text" id="memoInput" placeholder="메모 (선택)">
@@ -301,11 +309,11 @@ async function suggest() {
     data.suggestions.forEach(s => {
       const card = document.createElement('div');
       card.className = 'card';
-      card.innerHTML = `<strong>${s.title}</strong><div>${s.summary || ''}</div>`;
+      card.innerHTML = `<span class="tag">${s.cuisine || '기타'}</span> <strong>${s.title}</strong><div>${s.summary || ''}</div>`;
       const btn = document.createElement('button');
       btn.className = 'btn-accent';
       btn.textContent = '상세보기';
-      btn.onclick = () => detail(s.title);
+      btn.onclick = () => detail(s.title, s.cuisine);
       card.appendChild(btn);
       box.appendChild(card);
     });
@@ -317,7 +325,7 @@ async function suggest() {
   }
 }
 
-async function detail(title) {
+async function detail(title, cuisine) {
   setStatus('상세 레시피 생성 중...', false);
   document.getElementById('detail').textContent = '';
   document.getElementById('saveBox').style.display = 'none';
@@ -340,6 +348,7 @@ async function detail(title) {
     }
 
     const lines = [
+      `분류: ${cuisine || '기타'}`,
       `요리명: ${data.title}`,
       `조리시간: ${data.cook_time_min ?? '?'}분 / 난이도: ${data.difficulty ?? '?'}`,
       `보유 재료: ${data.have.join(', ')}`,
@@ -349,7 +358,7 @@ async function detail(title) {
       ...data.steps.map((s, i) => `${i + 1}. ${s}`),
     ];
     document.getElementById('detail').textContent = lines.join('\n');
-    currentRecipe = data;
+    currentRecipe = { ...data, cuisine: cuisine || '기타' };
     document.getElementById('saveBox').style.display = 'block';
     setStatus('', false);
   } catch (e) {
@@ -447,7 +456,8 @@ async function loadSaved() {
     data.recipes.forEach(r => {
       const card = document.createElement('div');
       card.className = 'card';
-      card.innerHTML = `<strong>${r.title}</strong>` +
+      const cuisine = (r.recipe_detail && r.recipe_detail.cuisine) || '기타';
+      card.innerHTML = `<span class="tag">${cuisine}</span> <strong>${r.title}</strong>` +
         (r.memo ? `<div>메모: ${r.memo}</div>` : '') +
         `<div>보유 재료: ${(r.ingredients_snapshot || []).join(', ')}</div>`;
       const btn = document.createElement('button');
