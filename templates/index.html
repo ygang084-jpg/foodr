@@ -140,6 +140,7 @@
   }
 
   #status { color: var(--berry); min-height: 1.2em; font-weight: 600; }
+  #savedLoginNotice { color: var(--sky-700); font-size: 0.9rem; }
 
   .loading-bar {
     display: none;
@@ -209,8 +210,11 @@
 </div>
 
 <h2>3단계: 저장된 레시피</h2>
-<button class="btn-secondary" onclick="loadSaved()">저장된 레시피 불러오기</button>
-<div id="savedList"></div>
+<div id="savedSection" style="display:none;">
+  <button class="btn-secondary" onclick="loadSaved()">저장된 레시피 불러오기</button>
+  <div id="savedList"></div>
+</div>
+<div id="savedLoginNotice">로그인하면 저장된 레시피를 볼 수 있습니다.</div>
 
 <script>
 let ingredients = [];
@@ -405,6 +409,8 @@ async function login() {
     document.getElementById('authLoggedOut').style.display = 'none';
     document.getElementById('authLoggedIn').style.display = 'block';
     document.getElementById('authUserEmail').textContent = data.email;
+    document.getElementById('savedSection').style.display = 'block';
+    document.getElementById('savedLoginNotice').style.display = 'none';
     setStatus('로그인 완료', false);
   } catch (e) {
     setStatus('요청 중 오류: ' + e);
@@ -417,6 +423,8 @@ async function logout() {
   await fetch('/api/auth/logout', { method: 'POST' });
   document.getElementById('authLoggedOut').style.display = 'block';
   document.getElementById('authLoggedIn').style.display = 'none';
+  document.getElementById('savedSection').style.display = 'none';
+  document.getElementById('savedLoginNotice').style.display = 'block';
   document.getElementById('savedList').innerHTML = '';
   setStatus('로그아웃 되었습니다.', false);
 }
@@ -443,6 +451,10 @@ async function saveCurrentRecipe() {
 }
 
 async function loadSaved() {
+  if (document.getElementById('authLoggedIn').style.display !== 'block') {
+    setStatus('로그인이 필요합니다.');
+    return;
+  }
   showLoading();
   try {
     const res = await fetch('/api/recipes/saved');
