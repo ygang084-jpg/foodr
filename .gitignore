@@ -1,0 +1,12 @@
+# 비밀 값 — 절대 커밋하지 않습니다
+.env
+.env.*
+!.env.example
+
+# 로컬 캐시/빌드 산출물
+__pycache__/
+*.pyc
+.venv/
+venv/
+node_modules/
+.DS_Store

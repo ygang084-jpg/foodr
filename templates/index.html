@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>냉장고 레시피 추천</title>
+<style>
+  :root {
+    /* 빙그레 바나나맛우유 팔레트 (연한 톤) */
+    --grape-50: #fffdf6;
+    --grape-100: #fff8e3;
+    --grape-200: #fff0c7;
+    --grape-300: #ffe7a1;
+    --grape-500: #ffe28a;
+    --grape-600: #f7cf5e;
+    --grape-700: #8a6b1f;
+    --sky-100: #e6f4e1;
+    --sky-200: #c8e6bd;
+    --sky-500: #6fae53;
+    --sky-600: #5a9442;
+    --sky-700: #3f6b2e;
+    --lemon-100: #fffaf0;
+    --lemon-200: #ffedc9;
+    --lemon-500: #ffcc85;
+    --fresh: #3fbb82;
+    --fresh-dark: #22915f;
+    --berry: #c23b6b;
+    --ink: #5c3a1e;
+    --border: #f5e6c8;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    font-family: "Segoe UI", "Apple SD Gothic Neo", sans-serif;
+    max-width: 720px;
+    margin: 40px auto;
+    padding: 0 20px 60px;
+    color: var(--ink);
+    background: var(--grape-50);
+  }
+
+  h1 {
+    color: var(--grape-700);
+    letter-spacing: -0.02em;
+    display: inline-block;
+    border-bottom: 5px solid var(--lemon-500);
+    padding-bottom: 8px;
+  }
+
+  h2 {
+    margin-top: 40px;
+    border-top: 2px solid var(--grape-200);
+    padding-top: 20px;
+    color: var(--grape-700);
+    font-size: 1.15rem;
+  }
+  h2:first-of-type { border-top: none; padding-top: 0; }
+
+  input[type="text"], input[type="email"], input[type="password"], input[type="file"] {
+    padding: 8px 12px;
+    margin: 2px 0;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--grape-50);
+    color: var(--ink);
+    font-size: 0.95rem;
+  }
+  input:focus { outline: 2px solid var(--fresh); outline-offset: 1px; }
+
+  button {
+    padding: 8px 18px;
+    cursor: pointer;
+    border: none;
+    border-radius: 999px;
+    background: var(--grape-500);
+    color: var(--grape-700);
+    font-weight: 600;
+    font-size: 0.9rem;
+    transition: background-color 0.15s ease;
+  }
+  button:hover { background: var(--grape-600); }
+
+  button.btn-secondary { background: var(--sky-500); color: #fff; }
+  button.btn-secondary:hover { background: var(--sky-600); }
+
+  button.btn-accent { background: var(--lemon-500); color: var(--ink); }
+  button.btn-accent:hover { background: #f2b968; }
+
+  .tag {
+    display: inline-block;
+    background: var(--sky-100);
+    border: 1px solid var(--sky-200);
+    border-radius: 999px;
+    padding: 4px 6px 4px 14px;
+    margin: 4px;
+    color: var(--sky-700);
+    font-weight: 500;
+  }
+  .tag button {
+    border: none; background: none; margin-left: 6px; padding: 0 6px;
+    cursor: pointer; color: var(--berry); border-radius: 0; font-weight: 700;
+    box-shadow: none;
+  }
+  .tag button:hover { background: none; color: #96204f; filter: none; }
+  .tag button:active { transform: none; box-shadow: none; }
+
+  .card {
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--lemon-500);
+    border-radius: 14px;
+    padding: 14px 18px;
+    margin: 10px 0;
+    background: #ffffff;
+    box-shadow: 0 4px 14px rgba(200, 150, 80, 0.18);
+  }
+  .card button { margin-top: 10px; }
+
+  #previewImg {
+    max-width: 280px;
+    max-height: 280px;
+    margin-top: 10px;
+    border-radius: 14px;
+    border: 3px solid var(--sky-200);
+    box-shadow: 0 4px 14px rgba(200, 150, 80, 0.2);
+  }
+
+  .highlight {
+    background: var(--lemon-100);
+    border: 1px solid var(--lemon-200);
+    border-radius: 14px;
+    padding: 12px 16px;
+    margin-top: 10px;
+  }
+
+  #status { color: var(--berry); min-height: 1.2em; font-weight: 600; }
+
+  .loading-bar {
+    display: none;
+    width: 100%;
+    height: 6px;
+    background: var(--grape-100);
+    border-radius: 999px;
+    overflow: hidden;
+    margin-bottom: 10px;
+  }
+  .loading-bar-fill {
+    width: 40%;
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--sky-500), var(--grape-500), var(--lemon-500));
+    animation: loading-slide 1.1s ease-in-out infinite;
+  }
+  @keyframes loading-slide {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(250%); }
+  }
+  #detail {
+    white-space: pre-wrap;
+    background: var(--grape-50);
+    border: 1px solid var(--grape-200);
+    padding: 16px 18px;
+    border-radius: 14px;
+    line-height: 1.7;
+  }
+</style>
+</head>
+<body>
+
+<h1>냉장고 레시피 추천</h1>
+<div id="status"></div>
+<div id="loadingBar" class="loading-bar"><div class="loading-bar-fill"></div></div>
+
+<h2>로그인</h2>
+<div id="authLoggedOut">
+  <input type="email" id="authEmail" placeholder="email">
+  <input type="password" id="authPassword" placeholder="password">
+  <button onclick="signup()">회원가입</button>
+  <button onclick="login()">로그인</button>
+</div>
+<div id="authLoggedIn" style="display:none;">
+  로그인됨: <span id="authUserEmail"></span>
+  <button class="btn-secondary" onclick="logout()">로그아웃</button>
+</div>
+
+<h2>1단계: 이미지에서 재료 인식</h2>
+<input type="file" id="imageInput" accept="image/jpeg,image/png" onchange="previewImage()">
+<button onclick="recognize()">재료 인식</button>
+<div><img id="previewImg" style="display:none;"></div>
+<div id="ingredients"></div>
+<button class="btn-secondary" onclick="addIngredient()">재료 직접 추가</button>
+
+<h2>2단계: 레시피 추천</h2>
+<button onclick="suggest()">이 재료로 레시피 추천받기</button>
+<div id="suggestions"></div>
+
+<h2>레시피 상세</h2>
+<div id="detail"></div>
+<div id="saveBox" class="highlight" style="display:none;">
+  <input type="text" id="memoInput" placeholder="메모 (선택)">
+  <button onclick="saveCurrentRecipe()">이 레시피 저장</button>
+</div>
+
+<h2>3단계: 저장된 레시피</h2>
+<button class="btn-secondary" onclick="loadSaved()">저장된 레시피 불러오기</button>
+<div id="savedList"></div>
+
+<script>
+let ingredients = [];
+let currentRecipe = null;
+
+function setStatus(msg, isError = true) {
+  const el = document.getElementById('status');
+  el.textContent = msg || '';
+  el.style.color = isError ? 'var(--berry)' : 'var(--fresh-dark)';
+}
+
+function showLoading() {
+  document.getElementById('loadingBar').style.display = 'block';
+}
+
+function hideLoading() {
+  document.getElementById('loadingBar').style.display = 'none';
+}
+
+function previewImage() {
+  const input = document.getElementById('imageInput');
+  const img = document.getElementById('previewImg');
+  if (!input.files.length) { img.style.display = 'none'; return; }
+  img.src = URL.createObjectURL(input.files[0]);
+  img.style.display = 'block';
+}
+
+function renderIngredients() {
+  const box = document.getElementById('ingredients');
+  box.innerHTML = '';
+  ingredients.forEach((name, i) => {
+    const span = document.createElement('span');
+    span.className = 'tag';
+    span.textContent = name;
+    const del = document.createElement('button');
+    del.textContent = '×';
+    del.onclick = () => { ingredients.splice(i, 1); renderIngredients(); };
+    span.appendChild(del);
+    box.appendChild(span);
+  });
+}
+
+function addIngredient() {
+  const name = prompt('추가할 재료명을 입력하세요:');
+  if (name && name.trim()) {
+    ingredients.push(name.trim());
+    renderIngredients();
+  }
+}
+
+async function recognize() {
+  const input = document.getElementById('imageInput');
+  if (!input.files.length) { setStatus('이미지를 선택하세요.'); return; }
+  setStatus('재료 인식 중... (최대 10초 이상 걸릴 수 있습니다)', false);
+
+  const formData = new FormData();
+  formData.append('image', input.files[0]);
+
+  showLoading();
+  try {
+    const res = await fetch('/api/recognize', { method: 'POST', body: formData });
+    const data = await res.json();
+    if (!res.ok) { setStatus(data.error || '인식 실패'); return; }
+    ingredients = data.ingredients;
+    renderIngredients();
+    setStatus(`재료 ${ingredients.length}개 인식 완료`, false);
+  } catch (e) {
+    setStatus('요청 중 오류: ' + e);
+  } finally {
+    hideLoading();
+  }
+}
+
+async function suggest() {
+  if (!ingredients.length) { setStatus('재료가 없습니다. 먼저 인식하거나 직접 추가하세요.'); return; }
+  setStatus('레시피 추천 생성 중... (최대 30초 이상 걸릴 수 있습니다)', false);
+  document.getElementById('suggestions').innerHTML = '';
+  document.getElementById('detail').textContent = '';
+
+  showLoading();
+  try {
+    const res = await fetch('/api/recipes/suggest', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ingredients }),
+    });
+    const data = await res.json();
+    if (!res.ok) { setStatus(data.error || '추천 실패'); return; }
+
+    const box = document.getElementById('suggestions');
+    if (!data.suggestions.length) {
+      box.textContent = data.raw_text || '추천 결과가 없습니다.';
+      setStatus('');
+      return;
+    }
+    data.suggestions.forEach(s => {
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.innerHTML = `<strong>${s.title}</strong><div>${s.summary || ''}</div>`;
+      const btn = document.createElement('button');
+      btn.className = 'btn-accent';
+      btn.textContent = '상세보기';
+      btn.onclick = () => detail(s.title);
+      card.appendChild(btn);
+      box.appendChild(card);
+    });
+    setStatus('', false);
+  } catch (e) {
+    setStatus('요청 중 오류: ' + e);
+  } finally {
+    hideLoading();
+  }
+}
+
+async function detail(title) {
+  setStatus('상세 레시피 생성 중...', false);
+  document.getElementById('detail').textContent = '';
+  document.getElementById('saveBox').style.display = 'none';
+  currentRecipe = null;
+
+  showLoading();
+  try {
+    const res = await fetch('/api/recipes/detail', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title, ingredients }),
+    });
+    const data = await res.json();
+    if (!res.ok) { setStatus(data.error || '상세 조회 실패'); return; }
+
+    if (!data.steps.length) {
+      document.getElementById('detail').textContent = data.raw_text || '상세 정보를 가져오지 못했습니다.';
+      setStatus('');
+      return;
+    }
+
+    const lines = [
+      `요리명: ${data.title}`,
+      `조리시간: ${data.cook_time_min ?? '?'}분 / 난이도: ${data.difficulty ?? '?'}`,
+      `보유 재료: ${data.have.join(', ')}`,
+      `추가 필요: ${data.need.join(', ') || '없음'}`,
+      '',
+      '조리 순서:',
+      ...data.steps.map((s, i) => `${i + 1}. ${s}`),
+    ];
+    document.getElementById('detail').textContent = lines.join('\n');
+    currentRecipe = data;
+    document.getElementById('saveBox').style.display = 'block';
+    setStatus('', false);
+  } catch (e) {
+    setStatus('요청 중 오류: ' + e);
+  } finally {
+    hideLoading();
+  }
+}
+
+async function signup() {
+  const email = document.getElementById('authEmail').value;
+  const password = document.getElementById('authPassword').value;
+  if (!email || !password) { setStatus('email/password를 입력하세요.'); return; }
+  showLoading();
+  try {
+    const res = await fetch('/api/auth/signup', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password }),
+    });
+    const data = await res.json();
+    if (!res.ok) { setStatus(data.error || '가입 실패'); return; }
+    setStatus('가입 완료. 이제 로그인하세요.', false);
+  } catch (e) {
+    setStatus('요청 중 오류: ' + e);
+  } finally {
+    hideLoading();
+  }
+}
+
+async function login() {
+  const email = document.getElementById('authEmail').value;
+  const password = document.getElementById('authPassword').value;
+  if (!email || !password) { setStatus('email/password를 입력하세요.'); return; }
+  showLoading();
+  try {
+    const res = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password }),
+    });
+    const data = await res.json();
+    if (!res.ok) { setStatus(data.error || '로그인 실패'); return; }
+    document.getElementById('authLoggedOut').style.display = 'none';
+    document.getElementById('authLoggedIn').style.display = 'block';
+    document.getElementById('authUserEmail').textContent = data.email;
+    setStatus('로그인 완료', false);
+  } catch (e) {
+    setStatus('요청 중 오류: ' + e);
+  } finally {
+    hideLoading();
+  }
+}
+
+async function logout() {
+  await fetch('/api/auth/logout', { method: 'POST' });
+  document.getElementById('authLoggedOut').style.display = 'block';
+  document.getElementById('authLoggedIn').style.display = 'none';
+  document.getElementById('savedList').innerHTML = '';
+  setStatus('로그아웃 되었습니다.', false);
+}
+
+async function saveCurrentRecipe() {
+  if (!currentRecipe) return;
+  const memo = document.getElementById('memoInput').value || null;
+  showLoading();
+  try {
+    const res = await fetch('/api/recipes/save', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ recipe: currentRecipe, ingredients_snapshot: ingredients, memo }),
+    });
+    const data = await res.json();
+    if (!res.ok) { setStatus(data.error || '저장 실패'); return; }
+    setStatus('저장 완료', false);
+    await loadSaved();
+  } catch (e) {
+    setStatus('요청 중 오류: ' + e);
+  } finally {
+    hideLoading();
+  }
+}
+
+async function loadSaved() {
+  showLoading();
+  try {
+    const res = await fetch('/api/recipes/saved');
+    const data = await res.json();
+    if (!res.ok) { setStatus(data.error || '조회 실패'); return; }
+
+    const box = document.getElementById('savedList');
+    box.innerHTML = '';
+    if (!data.recipes.length) { box.textContent = '저장된 레시피가 없습니다.'; return; }
+
+    data.recipes.forEach(r => {
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.innerHTML = `<strong>${r.title}</strong>` +
+        (r.memo ? `<div>메모: ${r.memo}</div>` : '') +
+        `<div>보유 재료: ${(r.ingredients_snapshot || []).join(', ')}</div>`;
+      const btn = document.createElement('button');
+      btn.textContent = '삭제';
+      btn.onclick = () => deleteSaved(r.id);
+      card.appendChild(btn);
+      box.appendChild(card);
+    });
+    setStatus('', false);
+  } catch (e) {
+    setStatus('요청 중 오류: ' + e);
+  } finally {
+    hideLoading();
+  }
+}
+
+async function deleteSaved(id) {
+  await fetch(`/api/recipes/saved/${id}`, { method: 'DELETE' });
+  loadSaved();
+}
+</script>
+</body>
+</html>
